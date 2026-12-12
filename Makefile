@@ -1,6 +1,6 @@
 ARCH := $(shell uname -m | sed "s/x86_64/x86/;s/aarch64/arm64/")
 
-edr: main.c event.h exec.skel.h
+edr: main.c reglas.h event.h exec.skel.h
 	clang -g -O2 -Wall main.c -o edr -lbpf
 
 vmlinux.h:

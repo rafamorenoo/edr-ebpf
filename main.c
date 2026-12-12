@@ -6,6 +6,7 @@
 #include <bpf/libbpf.h>
 #include "event.h"
 #include "exec.skel.h"
+#include "reglas.h"
 
 static volatile sig_atomic_t stop;
 static void on_signal(int s) { (void)s; stop = 1; }
@@ -41,9 +42,8 @@ static int handle(void *ctx, void *data, size_t size)
         inet_ntop(e->family, e->daddr, ip, sizeof(ip));
         printf("CONNECT pid=%u ppid=%u uid=%u comm=%s destino=%s puerto=%u\n",
                e->pid, e->ppid, e->uid, e->comm, ip, e->dport);
-        if (e->pid < MAX_PID && sospechoso[e->pid])
-            printf("*** ALERTA proceso desde directorio temporal conecta fuera: "
-                   "pid=%u comm=%s destino=%s:%u\n", e->pid, e->comm, ip, e->dport);
+        evaluar("connect", e->pid, e->pcomm, "",
+                e->pid < MAX_PID && sospechoso[e->pid]);
         fflush(stdout);
         return 0;
     }
@@ -58,11 +58,14 @@ static int handle(void *ctx, void *data, size_t size)
     if (e->truncated) printf(" [TRUNCADO]");
     putchar('\n');
     fflush(stdout);
+    evaluar("exec", e->pid, e->pcomm, e->file,
+            e->pid < MAX_PID && sospechoso[e->pid]);
     return 0;
 }
 
 int main(void)
 {
+    if (cargar_reglas("reglas.txt")) return 1;
     struct exec_bpf *skel = exec_bpf__open_and_load();
     if (!skel) return 1;
     struct ring_buffer *rb = NULL;

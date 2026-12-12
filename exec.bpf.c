@@ -28,6 +28,7 @@ int on_exec(struct trace_event_raw_sched_process_exec *ctx)
     e->ppid = BPF_CORE_READ(t, real_parent, tgid);
     e->uid = (__u32)bpf_get_current_uid_gid();
     bpf_get_current_comm(e->comm, sizeof(e->comm));
+    BPF_CORE_READ_STR_INTO(&e->pcomm, t, real_parent, comm);
     bpf_probe_read_kernel_str(e->file, sizeof(e->file),
                               (void *)ctx + (ctx->__data_loc_filename & 0xFFFF));
 
@@ -67,6 +68,7 @@ int on_connect(struct trace_event_raw_inet_sock_set_state *ctx)
     e->ppid = BPF_CORE_READ(t, real_parent, tgid);
     e->uid = (__u32)bpf_get_current_uid_gid();
     bpf_get_current_comm(e->comm, sizeof(e->comm));
+    BPF_CORE_READ_STR_INTO(&e->pcomm, t, real_parent, comm);
 
     e->family = ctx->family;
     e->dport = ctx->dport;

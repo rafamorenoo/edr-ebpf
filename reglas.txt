@@ -1,0 +1,6 @@
+# Claves: nombre, evento (exec|connect), padre (nombre del proceso padre),
+#         fichero (inicio de la ruta, solo exec), temporal=si
+nombre=conexion_desde_temporal evento=connect temporal=si
+
+# Escribe aqui tu regla: un programa (python3) que abre una shell (/bin/sh)
+nombre=python_abre_shell evento=exec padre=python3 fichero=/bin/sh
