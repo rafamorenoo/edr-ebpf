@@ -1,5 +1,7 @@
 #include <signal.h>
 #include <stdio.h>
+#include <string.h>
+#include <unistd.h>
 #include <arpa/inet.h>
 #include <bpf/libbpf.h>
 #include "event.h"
@@ -7,6 +9,28 @@
 
 static volatile sig_atomic_t stop;
 static void on_signal(int s) { (void)s; stop = 1; }
+
+#define MAX_PID 4194304
+/* 1 = el proceso, o su padre, se ejecuto desde un directorio temporal */
+static unsigned char sospechoso[MAX_PID];
+
+static int es_temporal(const char *p)
+{
+    return !strncmp(p, "/tmp/", 5) || !strncmp(p, "/var/tmp/", 9) ||
+           !strncmp(p, "/dev/shm/", 9);
+}
+
+static void marcar(const struct event *e)
+{
+    char link[64], exe[512];
+    if (e->pid >= MAX_PID || e->ppid >= MAX_PID) return;
+    snprintf(link, sizeof(link), "/proc/%u/exe", e->pid);
+    /* resuelve rutas relativas como ./curl; falla si el proceso ya termino */
+    ssize_t n = readlink(link, exe, sizeof(exe) - 1);
+    exe[n > 0 ? n : 0] = 0;
+    sospechoso[e->pid] = es_temporal(e->file) || es_temporal(exe) ||
+                         sospechoso[e->ppid];
+}
 
 static int handle(void *ctx, void *data, size_t size)
 {
@@ -17,9 +41,13 @@ static int handle(void *ctx, void *data, size_t size)
         inet_ntop(e->family, e->daddr, ip, sizeof(ip));
         printf("CONNECT pid=%u ppid=%u uid=%u comm=%s destino=%s puerto=%u\n",
                e->pid, e->ppid, e->uid, e->comm, ip, e->dport);
+        if (e->pid < MAX_PID && sospechoso[e->pid])
+            printf("*** ALERTA proceso desde directorio temporal conecta fuera: "
+                   "pid=%u comm=%s destino=%s:%u\n", e->pid, e->comm, ip, e->dport);
         fflush(stdout);
         return 0;
     }
+    marcar(e);
     printf("EXEC pid=%u ppid=%u uid=%u comm=%s file=%s args=",
            e->pid, e->ppid, e->uid, e->comm, e->file);
     for (unsigned int i = 0; i < e->args_len && i < ARGS_LEN; i++) {

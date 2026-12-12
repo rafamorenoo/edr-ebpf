@@ -1,4 +1,4 @@
-# EDR con eBPF - Fase 2: procesos y conexiones TCP salientes
+# EDR con eBPF - Fase 3: primera detección (ejecución desde directorio temporal con conexión saliente)
 
 Ubuntu 24.04:
 
