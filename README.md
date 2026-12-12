@@ -8,6 +8,10 @@ Un programa ejecutado desde /tmp, /var/tmp o /dev/shm que abre una conexión gen
 
 ![Alerta del EDR](alerta.png)
 
+## Reglas
+
+Las detecciones se definen en reglas.txt, sin recompilar. Incluidas: conexión desde directorio temporal y shell abierta por python3.
+
 ## Cómo ejecutarlo (Ubuntu 26.04)
 
     sudo apt update
@@ -27,3 +31,5 @@ Para probar la alerta, en otra terminal:
 - Un proceso muy corto lanzado con ruta relativa puede escaparse.
 - Si el programa se copia a otra carpeta, la regla no lo detecta.
 - Un fork sin exec no hereda la marca.
+- Las reglas comparan la ruta como texto: una regla para /bin/sh no detecta /usr/bin/sh.
+- Las reglas solo miran el padre directo, no la cadena completa de procesos.
